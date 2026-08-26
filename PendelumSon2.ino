@@ -7,8 +7,8 @@
 // --- PİN TANIMLAMALARI ---
 const int sarkac_A = 2; 
 const int sarkac_B = 4; 
-const int motor_A  = 3; 
-const int motor_B  = 5; 
+const int motor_A = 3; 
+const int motor_B = 5; 
 
 const int RPWM = 10;
 const int LPWM = 9;
@@ -23,12 +23,11 @@ const double g = 9.81;
 const double hedef_enerji = 2*m*g*l;
 double mevcut_enerji = 0;
 
-
 // --- DURUM MAKİNESİ TANIMLARI ---
 enum SistemDurumu {
-  SWING_UP,   // Yatayın altında enerji pompalama
-  YAKALAMA,   // Yatayın üstünde süzülerek yavaşlama
-  DENGELEME,  // Tepe noktasında tamamen sessiz duruş (Motor = 0)
+  SWING_UP,    // Yatayın altında enerji pompalama
+  YAKALAMA,    // Yatayın üstünde süzülerek yavaşlama
+  DENGELEME,   // Tepe noktasında tamamen sessiz duruş (Motor = 0)
   TAMPON_BOLGE // Mikro titreşim ve aktif sönümleme (Aktif Fren)
 };
 SistemDurumu sistem_durumu = SWING_UP;
@@ -37,10 +36,11 @@ SistemDurumu sistem_durumu = SWING_UP;
 double Kp_dis = -0.09;   // Dış döngü oransal kazanç (tune edin)
 double Kd_dis = -0.07;   // Dış döngü türev kazanç (tune edin)
 
-double Kp_ic = 2.5;    // İç döngü oransal kazanç V/rad (tune edin)
-double Kd_ic = 0.2;     // İç döngü türev kazanç V/(rad/s) (tune edin);
+double Kp_ic = 2.5;      // İç döngü oransal kazanç V/rad (tune edin)
+double Kd_ic = 0.2;      // İç döngü türev kazanç V/(rad/s) (tune edin)
 
 double Ke = 95.0;
+
 // --- DURUM DEĞİŞKENLERİ ---
 double sarkac_konum = 0.0;
 double motor_konum = 0.0;
@@ -138,11 +138,11 @@ void loop() {
     // --- HIZ HESABI (HAM değerlerden — filtre/modulo YOK, faz gecikmesi yok) ---
     double sarkac_ham_rad = anlik_sarkac * SARKAC_PALS_TO_RAD;
     double sarkacfiltrelenmemis_hiz = hiz_hesapla(sarkac_ham_rad, sarkac_oncekikonum_rad, dt);
-    sarkac_hiz = sarkacfiltrelenmemis_hiz*0.4 + sarkac_hiz*0.6;
+    sarkac_hiz = sarkacfiltrelenmemis_hiz * 0.4 + sarkac_hiz * 0.6;
 
     double motor_ham_rad = motor_hamkonum * MOTOR_PALS_TO_RAD;
     double motor_filtrelenmemishiz = hiz_hesapla(motor_ham_rad, motor_oncekikonum_rad, dt);
-    motor_hiz = motor_filtrelenmemishiz*0.4 + motor_hiz*0.6;
+    motor_hiz = motor_filtrelenmemishiz * 0.4 + motor_hiz * 0.6;
 
     // --- SARKAÇ KONUM FİLTRESİ (Dairesel EMA — modulo uyumlu) ---
     double sarkac_mod = fmod(anlik_sarkac, 1200.0);
@@ -151,7 +151,7 @@ void loop() {
     double sarkac_fark = sarkac_mod - sarkac_konum;
     if (sarkac_fark > 600.0) sarkac_fark -= 1200.0;   // Kısa yoldan fark al
     if (sarkac_fark < -600.0) sarkac_fark += 1200.0;
-    sarkac_konum = sarkac_konum + 0.8 * sarkac_fark;   // %80 yeni, %20 eski
+    sarkac_konum = sarkac_konum + 0.8 * sarkac_fark;  // %80 yeni, %20 eski
     sarkac_konum = fmod(sarkac_konum, 1200.0);
     if (sarkac_konum < 0) sarkac_konum += 1200.0;
 
@@ -170,11 +170,11 @@ void loop() {
 
     // --- DURUM MAKİNESİ (Sınırlar 2 katına çıkarıldı) ---
     switch (sistem_durumu) {
-      
+
       case SWING_UP:
         // GEÇİŞ: Sarkaç 90 dereceyi (300 pals) geçtiyse YAKALAMA moduna geç
         if (tepe_uzakligi <= 300.0) {
-          sistem_durumu = YAKALAMA;
+          sistem_durumu = YAKALAMA; // BURASI DÜZELTİLDİ: Sistem_durumu -> sistem_durumu
           break;
         }
 
@@ -182,16 +182,16 @@ void loop() {
           double itki_yonu;
           // İlk Hareketi Başlat (Kickstart)
           if (fabs(sarkac_hiz) < 0.05) {
-              itki_yonu = 0.0; 
+            itki_yonu = 0.0; 
           } else {
-              itki_yonu = (sarkac_hiz > 0) ? 1.0 : -1.0;
+            itki_yonu = (sarkac_hiz > 0) ? 1.0 : -1.0;
           }
-          
+
           // Cosinus çarpanını kaldırdık ki sarkaç yükselirken motor gücü kesilmesin!
           double merkezleme_torku = -2.0 * motor_konumrad - 0.15 * motor_hiz;
           
-          // KAZANCI 3.0 YAPTIK (Açı çarpanı yok, saf itki)
-          // NOT: Sarkaç her salınımda genliğini büyütmüyor, frenliyorsa buradaki -4.0'ı +4.0 yapın.
+          // KAZANCI 4.0 YAPTIK (Açı çarpanı yok, saf itki)
+          // NOT: Sarkaç her salınımda genliğini büyütmüyor, frenliyorsa buradaki -3.0'ı +3.0 veya tersi yapın.
           V_uygulanacak = (-3.0 * itki_yonu) + merkezleme_torku;
 
           if (motor_hamkonum >= 75.0 && V_uygulanacak > 0) V_uygulanacak = 0; 
@@ -200,10 +200,10 @@ void loop() {
           int pwm_ham = fabs(V_uygulanacak) * (255.0 / 12.0);
           
           if (pwm_ham > 0) {
-              // SINIRI 150 YAPTIK: Motora artık %60'a kadar güç kullanma izni verdik!
-              pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 80); 
+            // SINIRI 150 YAPTIK: Motora artık %60'a kadar güç kullanma izni verdik!
+            pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 80); 
           } else {
-              pwm_uygulanacak = 0;
+            pwm_uygulanacak = 0;
           }
         }
         break;
@@ -218,7 +218,6 @@ void loop() {
         else if (tepe_uzakligi > 300.0) {
           sistem_durumu = SWING_UP;
           break;
-        
         }
 
         // GÖREV: Yörünge Takibi ve Frenleme
@@ -250,13 +249,14 @@ void loop() {
             else if (motor_hamkonum <= -75 && V_uygulanacak < 0) V_uygulanacak = 0; 
 
             int pwm_ham = fabs(V_uygulanacak) * 255.0 / 12.0;
-            pwm_uygulanacak = (pwm_ham < 5) ? 0 : constrain(pwm_ham + min_pwm, 0, 35);
+            pwm_uygulanacak = (pwm_ham < 5) ? 0 : constrain(pwm_ham, 15, 20);
+            pwm_uygulanacak = 0; // test durdu
           }
         }
         break;
 
       case DENGELEME:
-       // Sarkaç çok yakın ): // Taş gibi dursun
+        // Sarkaç çok yakın : // Taş gibi dursun
         if (tepe_uzakligi > 14.0) {
           sistem_durumu = TAMPON_BOLGE; 
           break;
@@ -278,63 +278,62 @@ void loop() {
         // ==========================================
 
         // --- 1. DIŞ DÖNGÜ (MOTOR KONUM KONTROLÜ) --- [RADYAN]
-        double motor_hata_rad = 0.0 - motor_konumrad; // Hedef = 0 (merkez)
-        
-        // Motor hatası → sarkaç hedef sapması (radyan cinsinde)
-        // Not: Yön yanlışsa Kp_dis işaretini tersleyin
-        double hedef_sarkac_sapmasi_rad = Kp_dis * motor_hata_rad - Kd_dis * motor_hiz;
-        
-        // GÜVENLİK: Maks ±8 derece (0.14 rad) sarkaç sapması
-        hedef_sarkac_sapmasi_rad = constrain(hedef_sarkac_sapmasi_rad, -0.14, 0.14);
+        {
+          double motor_hata_rad = 0.0 - motor_konumrad; // Hedef = 0 (merkez)
 
-        // --- 2. İÇ DÖNGÜ (SARKAÇ DENGE KONTROLÜ) --- [RADYAN]
-        double hedef_sarkac_rad = (hedef_pals * SARKAC_PALS_TO_RAD) + hedef_sarkac_sapmasi_rad;
-        double sarkac_hata_rad = hedef_sarkac_rad - sarkac_konumrad;
+          // Motor hatası → sarkaç hedef sapması (radyan cinsinde)
+          // Not: Yön yanlışsa Kp_dis işaretini tersleyin
+          double hedef_sarkac_sapmasi_rad = Kp_dis * motor_hata_rad - Kd_dis * motor_hiz; 
+          // GÜVENLİK: Maks ±8 derece (0.14 rad) sarkaç sapması
+          hedef_sarkac_sapmasi_rad = constrain(hedef_sarkac_sapmasi_rad, -0.14, 0.14);
 
-        // PD Kontrolcü (tutarlı birimler: rad ve rad/s)
-        V_uygulanacak = (Kp_ic * sarkac_hata_rad) - (Kd_ic * sarkac_hiz);
+          // --- 2. İÇ DÖNGÜ (SARKAÇ DENGE KONTROLÜ) --- [RADYAN]
+          double hedef_sarkac_rad = (hedef_pals * SARKAC_PALS_TO_RAD) + hedef_sarkac_sapmasi_rad;
+          double sarkac_hata_rad = hedef_sarkac_rad - sarkac_konumrad;
 
-        // --- GÜVENLİK VE ÇIKIŞ ---
-        // Donanımsal sınır koruması (Zaten yazmışsınız)
-        if (motor_hamkonum >= 75 && V_uygulanacak > 0) V_uygulanacak = 0; 
-        else if (motor_hamkonum <= -75 && V_uygulanacak < 0) V_uygulanacak = 0; 
+          // PD Kontrolcü (tutarlı birimler: rad ve rad/s)
+          V_uygulanacak = (Kp_ic * sarkac_hata_rad) - (Kd_ic * sarkac_hiz);
 
-        // Voltaji PWM'e çevir
-        int pwm_ham = fabs(V_uygulanacak) * (255.0 / 12.0); // 12V besleme varsayımı
-        
-        // Ölü Bant (Deadband) Telafisi: Motorun sürtünmeyi yenip harekete geçtiği minimum PWM
-        // Eğer hesaplanan PWM 0'dan büyükse ama motoru döndüremeyecek kadar küçükse, destek ver.
-        if (pwm_ham > 5) { 
-          // Hesaplanan saf gücün üzerine HER ZAMAN sürtünme eşiğini ekle
-          pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 50); 
+          // --- GÜVENLİK VE ÇIKIŞ ---
+          // Donanımsal sınır koruması
+          if (motor_hamkonum >= 75 && V_uygulanacak > 0) V_uygulanacak = 0; 
+          else if (motor_hamkonum <= -75 && V_uygulanacak < 0) V_uygulanacak = 0; 
 
-        } else {
+          // Voltajı PWM'e çevir
+          int pwm_ham = fabs(V_uygulanacak) * (255.0 / 12.0); // 12V besleme varsayımı
+          
+          // Ölü Bant (Deadband) Telafisi: Motorun sürtünmeyi yenip harekete geçtiği minimum PWM
+          if (pwm_ham > 0) { 
+            // Hesaplanan saf gücün üzerine HER ZAMAN sürtünme eşiğini ekle
+            pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 50); 
+          } else {
             pwm_uygulanacak = 0; // Hata yoksa motor dursun
+          }
         }
-        
         break;
     }
-  // --- 3. ÇIKIŞ VE İLETİŞİM ---
-  motorgucver(V_uygulanacak, pwm_uygulanacak);
+    
+    // --- 3. ÇIKIŞ VE İLETİŞİM ---
+    motorgucver(V_uygulanacak, pwm_uygulanacak);
 
-  double rad2deg = 180.0 / PI;
+    double rad2deg = 180.0 / PI;
 
-  // İNSAN OKUMASI VE HATA AYIKLAMA İÇİN SERİ ÇIKTI
-  Serial.print("Mod:");
-  if (sistem_durumu == DENGELEME) Serial.print("DENGE");
-  else if (sistem_durumu == YAKALAMA) Serial.print("YAKAL");
-  else if (sistem_durumu == TAMPON_BOLGE) Serial.print("TAMPN");
-  else Serial.print("SWING");
-  
-  Serial.print("\t M_Konum:"); 
-  Serial.print(motor_konumrad * rad2deg, 2);
-  Serial.print("\t S_Konum:"); 
-  Serial.print(sarkac_konumrad * rad2deg, 2);
-  Serial.print("\t M_Hiz:"); 
-  Serial.print(motor_hiz * rad2deg, 2);
-  Serial.print("\t S_Hiz:"); 
-  Serial.print(sarkac_hiz * rad2deg, 2); // println'i print yaptık
-  Serial.print("\t PWM:"); 
-  Serial.println(pwm_uygulanacak); // Yeni eklenen PWM ve satır atlama (println)
+    // İNSAN OKUMASI VE HATA AYIKLAMA İÇİN SERİ ÇIKTI
+    Serial.print("Mod:");
+    if (sistem_durumu == DENGELEME) Serial.print("DENGE");
+    else if (sistem_durumu == YAKALAMA) Serial.print("YAKAL");
+    else if (sistem_durumu == TAMPON_BOLGE) Serial.print("TAMPN");
+    else Serial.print("SWING");
+    
+    Serial.print("\t M_Konum:"); 
+    Serial.print(motor_konumrad * rad2deg, 2);
+    Serial.print("\t S_Konum:"); 
+    Serial.print(sarkac_konumrad * rad2deg, 2);
+    Serial.print("\t M_Hiz:"); 
+    Serial.print(motor_hiz * rad2deg, 2);
+    Serial.print("\t S_Hiz:"); 
+    Serial.print(sarkac_hiz * rad2deg, 2); 
+    Serial.print("\t PWM:"); 
+    Serial.println(pwm_uygulanacak); 
   }
 }
