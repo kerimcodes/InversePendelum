@@ -33,13 +33,12 @@ enum SistemDurumu {
 SistemDurumu sistem_durumu = SWING_UP;
 
 // --- KASKAD KONTROL KAZANÇLARI ---
-double Kp_dis = -0.09;   // Dış döngü oransal kazanç (tune edin)
-double Kd_dis = -0.07;   // Dış döngü türev kazanç (tune edin)
+double Kp_dis = 1.5;   
+double Kd_dis = 0.1;   
 
-double Kp_ic = 2.5;      // İç döngü oransal kazanç V/rad (tune edin)
-double Kd_ic = 0.2;      // İç döngü türev kazanç V/(rad/s) (tune edin)
+double Kp_ic = 2.5;      
+double Kd_ic = 0.3;      
 
-double Ke = 95.0;
 
 // --- DURUM DEĞİŞKENLERİ ---
 double sarkac_konum = 0.0;
@@ -190,8 +189,6 @@ void loop() {
           // Cosinus çarpanını kaldırdık ki sarkaç yükselirken motor gücü kesilmesin!
           double merkezleme_torku = -2.0 * motor_konumrad - 0.15 * motor_hiz;
           
-          // KAZANCI 4.0 YAPTIK (Açı çarpanı yok, saf itki)
-          // NOT: Sarkaç her salınımda genliğini büyütmüyor, frenliyorsa buradaki -3.0'ı +3.0 veya tersi yapın.
           V_uygulanacak = (-3.0 * itki_yonu) + merkezleme_torku;
 
           if (motor_hamkonum >= 75.0 && V_uygulanacak > 0) V_uygulanacak = 0; 
@@ -223,7 +220,7 @@ void loop() {
         // GÖREV: Yörünge Takibi ve Frenleme
         {
           double sarkac_konumhata = (sarkac_konum - hedef_pals) * SARKAC_PALS_TO_RAD;
-          double K_ideal_hiz = 2.0; 
+          double K_ideal_hiz = 1.5; 
           double hedef_sarkac_hizi = -1.0 * K_ideal_hiz * sarkac_konumhata; 
 
           if (fabs(sarkac_hiz) <= fabs(hedef_sarkac_hizi)) {
@@ -235,7 +232,7 @@ void loop() {
             double karesel_fark = hiz_farki * fabs(hiz_farki);
             
             double yakinlik_orani = (300.0 - tepe_uzakligi) / 300.0;
-            double K_fren = 0.05 + (0.02 * yakinlik_orani); 
+            double K_fren = 0.50 + (0.05 * yakinlik_orani); 
             
             double hedef_motor_konum = K_fren * karesel_fark;
 
@@ -250,7 +247,6 @@ void loop() {
 
             int pwm_ham = fabs(V_uygulanacak) * 255.0 / 12.0;
             pwm_uygulanacak = (pwm_ham < 5) ? 0 : constrain(pwm_ham, 15, 20);
-            pwm_uygulanacak = 0; // test durdu
           }
         }
         break;
@@ -283,7 +279,7 @@ void loop() {
 
           // Motor hatası → sarkaç hedef sapması (radyan cinsinde)
           // Not: Yön yanlışsa Kp_dis işaretini tersleyin
-          double hedef_sarkac_sapmasi_rad = Kp_dis * motor_hata_rad - Kd_dis * motor_hiz; 
+          double hedef_sarkac_sapmasi_rad = -(Kp_dis * motor_hata_rad - Kd_dis * motor_hiz); 
           // GÜVENLİK: Maks ±8 derece (0.14 rad) sarkaç sapması
           hedef_sarkac_sapmasi_rad = constrain(hedef_sarkac_sapmasi_rad, -0.14, 0.14);
 
@@ -303,9 +299,9 @@ void loop() {
           int pwm_ham = fabs(V_uygulanacak) * (255.0 / 12.0); // 12V besleme varsayımı
           
           // Ölü Bant (Deadband) Telafisi: Motorun sürtünmeyi yenip harekete geçtiği minimum PWM
-          if (pwm_ham > 0) { 
+          if (pwm_ham > 7) { 
             // Hesaplanan saf gücün üzerine HER ZAMAN sürtünme eşiğini ekle
-            pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 50); 
+            pwm_uygulanacak = constrain(pwm_ham + min_pwm, 0, 70); 
           } else {
             pwm_uygulanacak = 0; // Hata yoksa motor dursun
           }
