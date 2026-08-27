@@ -33,8 +33,8 @@ enum SistemDurumu {
 SistemDurumu sistem_durumu = SWING_UP;
 
 // --- KASKAD KONTROL KAZANÇLARI ---
-double Kp_dis = 1.5;   
-double Kd_dis = 0.1;   
+double Kp_dis = 2.5;   
+double Kd_dis = 0.5;   
 
 double Kp_ic = 2.5;      
 double Kd_ic = 0.3;      
@@ -232,7 +232,7 @@ void loop() {
             double karesel_fark = hiz_farki * fabs(hiz_farki);
             
             double yakinlik_orani = (300.0 - tepe_uzakligi) / 300.0;
-            double K_fren = 0.50 + (0.05 * yakinlik_orani); 
+            double K_fren = 0.08 + (0.05 * yakinlik_orani); 
             
             double hedef_motor_konum = K_fren * karesel_fark;
 
