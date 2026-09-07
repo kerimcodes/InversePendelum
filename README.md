@@ -1,29 +1,185 @@
-# Rotary Inverted Pendulum (Furuta Pendulum) Control System
+# Rotary Inverted Pendulum Control
 
-## Project Overview
-This repository contains the embedded control software developed for balancing and stabilizing a custom-built Rotary Inverted Pendulum (Furuta Pendulum). Operating on a 100 Hz control loop, the system aims to swing up the pendulum from a stationary, downward-hanging position to its upright apex and actively maintain this unstable equilibrium point.
+A real-time embedded control project for stabilizing a rotary inverted pendulum using encoder feedback, DC motor actuation, filtering, and cascade control.
 
-## Hardware Architecture
-*   **Microcontroller:** Arduino
-*   **Motor & Driver:** DC Motor and BTS7960 Motor Driver (RPWM/LPWM configuration)
-*   **Sensors:** Dual Optical Encoders 
-    *   Pendulum Encoder: 1200 Pulses/Revolution (2X Resolution)
-    *   Motor Encoder: 200 Pulses/Revolution (2X Resolution)
-*   **Physical Constraints:** Due to the mechanical fragility of the pendulum structure, sudden torque variations and hardware limit collisions are constrained via software. Optimized acceleration profiles are preferred over aggressive maneuvers to protect the physical setup.
+The project was developed as a practical study of feedback control, embedded implementation, and the challenges of transferring control theory to a real physical system.
 
-## Control Algorithms and Software Architecture
-A 4-state Finite State Machine (FSM) is designed to manage the system's behavior across different dynamic regions:
+---
 
-*   **SWING_UP:** Energy is pumped into the system by applying forward/backward thrust to the motor based on the direction of the pendulum's velocity (Kickstart). To prevent power loss while the pendulum climbs, the standard cosine multiplier was removed from the equation, and motor power is safely capped at 60%.
-*   **CATCHING:** Engages when the pendulum approaches the apex within ±90 degrees (300 pulses). It tracks the trajectory to reach the target pendulum velocity and applies active braking (`K_fren`) based on the squared velocity difference to prevent the pendulum from overshooting the apex.
-*   **BUFFER ZONE & BALANCING:** A **Cascade PD Control** architecture that activates when the system is very close to the apex (±90 pulses).
-    *   **Outer Loop:** Aims to keep the motor at the center position (0 radians).
-    *   **Inner Loop:** Uses the error deviation from the outer loop to maintain the instantaneous balance of the pendulum at the apex.
-    *   **Deadband Compensation:** A continuous minimum PWM value (`min_pwm = 10`) is added to the calculated output voltage to overcome the motor's static friction and ensure smooth actuation.
+## 🚀 Project Overview
 
-## Signal Processing and Data Filtering
-*   **2X Resolution:** `CHANGE` interrupts are used instead of `RISING` to double the reading precision of the encoder data.
-*   **Circular EMA Filter:** An Exponential Moving Average (EMA) filter (80% new reading, 20% historical data) is applied to mitigate noise from sensor readings. Since the pendulum can rotate continuously, the filtering is made compatible with circular (modulo) calculations using the `fmod` function to prevent phase jumps.
+The objective is to swing the pendulum upward and stabilize it around the upright position while controlling the rotary arm.
 
-## Safety Protections
-To prevent hardware damage, the absolute motor position is strictly constrained to ±75 pulses. If the motor receives a command that pushes it beyond these limits in the driven direction, the motor power is immediately zeroed out (`V_uygulanacak = 0`), placing the system into a fail-safe state.
+The control architecture combines:
+
+* Swing-up control
+* Pendulum stabilization
+* Cascade control
+* Encoder feedback
+* Signal filtering
+* Finite State Machine (FSM)
+* Motor command limiting
+* Deadband compensation
+
+The main control loop operates at approximately **100 Hz**.
+
+---
+
+## 🧩 System Architecture
+
+```text
+          Rotary Encoder
+                │
+                ▼
+          Position Feedback
+                │
+                ▼
+        ┌───────────────┐
+        │ Control Logic │
+        └───────────────┘
+                │
+        ┌───────┴────────┐
+        │                │
+        ▼                ▼
+    Swing-Up         Stabilization
+                         │
+                         ▼
+                  Cascade Controller
+                         │
+                         ▼
+                     Motor PWM
+                         │
+                         ▼
+                       Motor
+                         │
+                         ▼
+                 Rotary Pendulum
+                         │
+                         └───────────────┐
+                                         ▼
+                                   Encoder Feedback
+```
+
+---
+
+## ⚙️ Main Components
+
+### Feedback
+
+* Dual encoder feedback
+* Encoder signal processing
+* Filtering
+* Position and angular measurements
+
+### Control
+
+* Swing-up controller
+* Stabilization controller
+* Cascade PD control
+* Deadband compensation
+* Output saturation / motor limits
+
+### Software
+
+* Finite State Machine
+* Fixed-rate control loop
+* Safety checks
+* Actuator command limiting
+
+---
+
+## 🔬 Control Strategy
+
+The system is divided into multiple operating states:
+
+```text
+IDLE
+  ↓
+SWING-UP
+  ↓
+CATCH
+  ↓
+STABILIZATION
+  ↓
+SAFE / LIMIT STATE
+```
+
+Once the pendulum approaches the upright region, the control logic transitions from swing-up to stabilization.
+
+The stabilization stage uses a cascade control structure to regulate the system response.
+
+---
+
+## 📊 Performance
+
+The system was evaluated using the measured response of the physical setup.
+
+Important performance characteristics include:
+
+* Settling time
+* Overshoot
+* Stabilization behavior
+* Control effort
+* Response to disturbances
+
+The physical prototype introduced non-ideal effects that influenced the final response, including mechanical constraints and imperfections in the pendulum assembly.
+
+---
+
+## ⚠️ Engineering Challenges
+
+Unlike an ideal simulation, the physical system contained mechanical limitations.
+
+Examples included:
+
+* Cable-related mechanical constraints
+* Limited continuous rotation
+* Imperfections in the pendulum rod
+* Mechanical disturbances
+* Actuator deadband
+
+These effects resulted in additional overshoot and settling-time degradation compared with the idealized model.
+
+Rather than treating these effects purely as software problems, they were incorporated into the control implementation through filtering, deadband compensation, output limits, and controller adjustments.
+
+---
+
+## 🧠 What I Learned
+
+This project helped me connect theoretical control concepts with real hardware:
+
+* Feedback control
+* Cascade control
+* Encoder-based measurement
+* Sampling and control-loop timing
+* Filtering
+* Actuator limitations
+* State-machine design
+* Controller tuning
+* Real-world system non-idealities
+
+---
+
+## 🔮 Future Improvements
+
+Potential improvements include:
+
+* More accurate system identification
+* Formal state-space modeling
+* LQR-based stabilization
+* Improved mechanical design
+* Quantitative comparison of PID/PD, cascade, and state-space controllers
+* More detailed experimental performance analysis
+
+---
+
+## 🛠️ Technologies
+
+* C/C++
+* Arduino
+* DC Motor
+* Encoder
+* BTS7960
+* Feedback Control
+* Cascade Control
+* Embedded Systems
