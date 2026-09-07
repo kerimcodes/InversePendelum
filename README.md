@@ -178,8 +178,6 @@ The main performance metrics are:
 * Control effort
 * Response to disturbances
 
-Quantitative measurements can be added here as the experimental dataset is collected and analyzed.
-
 ---
 
 ## 🧠 What This Project Taught Me
