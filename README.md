@@ -165,21 +165,6 @@ This was one of the main objectives of the project:
 
 ---
 
-## 📊 Performance Evaluation
-
-The system is evaluated using measured physical response rather than simulation-only results.
-
-The main performance metrics are:
-
-* Settling time
-* Overshoot
-* Steady-state error
-* Stabilization quality
-* Control effort
-* Response to disturbances
-
----
-
 ## 🧠 What This Project Taught Me
 
 This project helped connect control theory with embedded implementation.
@@ -196,22 +181,6 @@ Key topics explored:
 * Finite-state control
 * Controller tuning
 * Real-world nonlinear and mechanical effects
-
----
-
-## 🔮 Future Improvements
-
-Planned improvements include:
-
-* System identification from experimental data
-* Formal nonlinear/state-space modeling
-* Quantitative controller comparison
-* LQR-based stabilization
-* Improved disturbance rejection
-* More systematic parameter tuning
-* Automated experiment logging and analysis
-
-A future version will also compare the existing controller against state-space based approaches.
 
 ---
 
@@ -243,14 +212,6 @@ A future version will also compare the existing controller against state-space b
 ├── PendelumSon2.ino
 └── README.md
 ```
-
----
-
-## 📌 Project Status
-
-**Experimental / Active Development**
-
-The system is functional as a physical control experiment and is being improved through controller tuning, modeling, and further analysis.
 
 ---
 
